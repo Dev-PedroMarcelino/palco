@@ -1,0 +1,76 @@
+name: Montar
+# Só quando alguém pedir, ou ao publicar uma versão (tag v…).
+on:
+  workflow_dispatch:
+    inputs:
+      sistema:
+        description: Montar para
+        type: choice
+        options: [Mac, Windows, Os dois]
+        default: Mac
+      conferir:
+        description: No Mac, conferir também os comandos do Spotify e abrir o app uma vez
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  montar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(
+            inputs.sistema == 'Mac' && '[{ "nome": "Mac", "os": "macos-latest", "alvo": "universal-apple-darwin", "pacotes": "app,dmg" }]'
+            || inputs.sistema == 'Windows' && '[{ "nome": "Windows", "os": "windows-latest", "alvo": "x86_64-pc-windows-msvc", "pacotes": "nsis" }]'
+            || '[{ "nome": "Mac", "os": "macos-latest", "alvo": "universal-apple-darwin", "pacotes": "app,dmg" }, { "nome": "Windows", "os": "windows-latest", "alvo": "x86_64-pc-windows-msvc", "pacotes": "nsis" }]'
+          ) }}
+    name: ${{ matrix.nome }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "${{ runner.os }}" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+      - run: npm ci
+      - name: Testes
+        run: cargo test -p base -p som -p nuvem -p ouvido --lib
+      - name: Comandos do Spotify
+        if: matrix.nome == 'Mac' && inputs.conferir
+        continue-on-error: true
+        run: |
+          brew install --cask spotify
+          cargo test -p som --lib -- --ignored --nocapture spotify_scripts_compile
+      - name: Pacote
+        run: npx tauri build --target ${{ matrix.alvo }} --bundles ${{ matrix.pacotes }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Palco-${{ matrix.nome }}
+          path: |
+            target/${{ matrix.alvo }}/release/bundle/nsis/*.exe
+            target/${{ matrix.alvo }}/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+      - name: Abrir uma vez
+        if: matrix.nome == 'Mac' && inputs.conferir
+        continue-on-error: true
+        run: |
+          APP=target/universal-apple-darwin/release/bundle/macos/Palco.app
+          mkdir -p conferencia
+          { lipo -archs "$APP/Contents/MacOS/palco"; codesign --verify --deep --strict --verbose=2 "$APP"; codesign -d --entitlements - "$APP"; plutil -p "$APP/Contents/Info.plist"; } > conferencia/pacote.txt 2>&1 || true
+          PALCO_FAKE=1 "$APP/Contents/MacOS/palco" > conferencia/saida.txt 2>&1 &
+          P=$!
+          sleep 25
+          screencapture -x conferencia/tela.png || true
+          if kill -0 $P; then echo "continua aberto depois de 25 s" >> conferencia/saida.txt; kill $P; else echo "fechou sozinho" >> conferencia/saida.txt; fi
+          cat conferencia/pacote.txt conferencia/saida.txt
+      - uses: actions/upload-artifact@v4
+        if: matrix.nome == 'Mac' && inputs.conferir
+        with: { name: Conferencia, path: conferencia/, if-no-files-found: warn }

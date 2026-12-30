@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Palco",
+  "version": "0.1.0",
+  "identifier": "br.palco.app",
+  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:5317", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "title": "Palco", "width": 1280, "height": 760, "minWidth": 520, "minHeight": 400, "center": true, "backgroundColor": "#060505", "theme": "Dark" }],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' blob: data: https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' blob: data: ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg"],
+    "category": "Music",
+    "shortDescription": "Um cenário 3D para a música que está tocando",
+    "copyright": "Baseado no Discko, de Yago Andrade (MIT)",
+    "licenseFile": "../LICENSE",
+    "resources": { "../LICENSE.discko": "LICENSE.discko" },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["PortugueseBR"] } },
+    "macOS": { "minimumSystemVersion": "13.0", "signingIdentity": "-", "infoPlist": "Info.plist", "entitlements": "Entitlements.plist" }
+  }
+}

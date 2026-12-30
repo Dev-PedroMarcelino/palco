@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>O Palco lê a música que está tocando no Spotify e no Música, e controla o play, a próxima e o volume.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>O Palco escuta o som do Mac para a cena dançar no ritmo. Nada é gravado nem enviado.</string>
+</dict>
+</plist>

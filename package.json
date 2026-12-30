@@ -1,0 +1,27 @@
+{
+  "name": "palco",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "app": "tauri dev",
+    "app:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^6.0.3",
+    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "@fontsource/averia-serif-libre": "^6.0.0",
+    "@fontsource/pirata-one": "^6.0.0",
+    "@tauri-apps/api": "~2.11.0",
+    "lucide-static": "^1.97.0",
+    "three": "^0.188.0"
+  }
+}

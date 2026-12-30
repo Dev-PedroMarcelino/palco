@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+*.blend
+*.blend1
+oficina/__pycache__/
+.DS_Store
+.oficina/
+entrega/
