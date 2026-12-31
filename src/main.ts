@@ -118,6 +118,7 @@ function poeCena(t: Tema) {
 /* ---------- música ---------- */
 
 let vez = 0, comLetra = "", semCapa = "";
+const pedidas = new Set<string>();
 
 async function chegaCapa(m: Musica, ate: number) {
   for (;;) {
@@ -134,6 +135,7 @@ async function novaFaixa(m: Musica, primeira: boolean) {
   semCapa = "";
   letra.poe([]);
   comLetra = "";
+  pedidas.clear();
   void buscaLetra();
   const agora = performance.now();
   const [capa, genero] = await Promise.all([
@@ -162,12 +164,18 @@ async function capaAtrasada() {
   cena?.troca(faixa);
 }
 
+/** A letra é escolhida pela duração, que no Windows chega depois do título. Mudou a duração, a busca é outra. */
+const qualLetra = (m: Musica | null) => (m?.duracao ? m.chave + "\n" + Math.round(m.duracao / 1000) : "");
+
 async function buscaLetra() {
-  const m = musica;
-  if (!m || !a.letra || comLetra === m.chave) return;
+  const m = musica, qual = qualLetra(m);
+  if (!m || !qual || !a.letra || comLetra === qual) return;
+  // rádio ao vivo: a duração cresce sem parar, e não vale uma busca por segundo
+  if (!pedidas.has(qual) && pedidas.size >= 4) return;
+  pedidas.add(qual);
   const r = await ponte.letra(m.chave).catch(() => null);
-  if (!r || r.estado !== "pronto" || musica?.chave !== m.chave || comLetra === m.chave) return;
-  comLetra = m.chave;
+  if (!r || r.estado !== "pronto" || qualLetra(musica) !== qual || comLetra === qual) return;
+  comLetra = qual;
   letra.poe(r.dado);
 }
 

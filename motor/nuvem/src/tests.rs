@@ -712,12 +712,17 @@ fn letra_ler_e_limpar() {
 #[test]
 fn letra_escolha() {
     let rows = [rec(188.0, "longe"), rec(201.0, "um segundo"), rec(202.5, "dois"), json!({"duration": 200.0, "syncedLyrics": null}), json!({"duration": 200.0, "syncedLyrics": "[00:01.00] só uma"})];
-    assert_eq!(lyrics::best(&rows, 200.0, false)[0].text, "um segundo");
-    assert!(lyrics::best(&rows, 230.0, false).is_empty());
+    assert_eq!(lyrics::best(&rows, 200.0, 0.0)[0].text, "um segundo");
+    assert!(lyrics::best(&rows, 230.0, 0.0).is_empty());
+    // o Spotify informou 4 s a menos: vale a gravação um pouco mais longa, nunca a mais curta nem a muito mais longa
+    let rows4 = [rec(168.0, "certa"), rec(168.2, "certa"), rec(159.0, "mais curta"), rec(175.0, "longa")];
+    assert!(lyrics::best(&rows4, 164.0, 0.0).is_empty());
+    assert_eq!(lyrics::best(&rows4, 164.0, lyrics::CURTA)[0].text, "certa");
+    assert!(lyrics::best(&rows4, 150.0, lyrics::CURTA).is_empty());
     // DJ: toca 90 s de uma música de 200; vale a duração que mais aparece
     let rows = [rec(120.0, "curta"), rec(130.0, "certa"), rec(130.2, "certa"), rec(149.0, "outra"), rec(200.0, "longe demais")];
-    assert!(lyrics::best(&rows, 90.0, false).is_empty());
-    assert_eq!(lyrics::best(&rows, 90.0, true)[0].text, "certa");
+    assert!(lyrics::best(&rows, 90.0, 0.0).is_empty());
+    assert_eq!(lyrics::best(&rows, 90.0, lyrics::DJ)[0].text, "certa");
 }
 
 fn track(title: &str, artist: &str, ms: u64) -> Track {

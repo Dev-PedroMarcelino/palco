@@ -54,7 +54,8 @@ impl Inner {
             return Load::Ready(fake::verses(t.duration_ms));
         }
         let dir = self.cfg.cache_dir.join("letras");
-        let path = dir.join(disk::name(key.as_bytes()));
+        // o número muda quando a escolha muda: um "não tem" antigo não pode valer para a regra nova
+        let path = dir.join(disk::name(format!("{key}\n2").as_bytes()));
         if let Some(v) = stored(&path) {
             return Load::Ready(v);
         }
@@ -71,15 +72,19 @@ impl Inner {
             let Some(rows) = self.lrclib(&title, artist) else {
                 return Load::Failed("Não consegui buscar a letra.".into());
             };
-            found = best(&rows, seconds, cut);
+            found = best(&rows, seconds, if cut { DJ } else { 0.0 });
             if !found.is_empty() {
                 break;
             }
             seen.push(rows);
         }
+        // o Spotify às vezes informa uns segundos a menos (visto: 164 numa música de 168)
+        if found.is_empty() && !cut {
+            found = seen.iter().map(|r| best(r, seconds, CURTA)).find(|v| !v.is_empty()).unwrap_or_default();
+        }
         // não achou na duração certa: se é o DJ tocando encurtado, vale a gravação inteira
         if found.is_empty() && !cut && self.playing_dj() {
-            found = seen.iter().map(|r| best(r, seconds, true)).find(|v| !v.is_empty()).unwrap_or_default();
+            found = seen.iter().map(|r| best(r, seconds, DJ)).find(|v| !v.is_empty()).unwrap_or_default();
         }
         let body: String = found.iter().map(|v| format!("{}\t{}\n", v.at_ms, v.text)).collect();
         if disk::write(&path, body.as_bytes()).is_ok() {
@@ -126,18 +131,22 @@ fn stored(path: &std::path::Path) -> Option<Vec<Verse>> {
     )
 }
 
+/// Quantos segundos a mais a gravação pode ter: na leitura comum e no DJ, que toca as músicas encurtadas.
+pub const CURTA: f64 = 8.0;
+pub const DJ: f64 = 60.0;
+
 /// A gravação de duração mais parecida: outra versão sairia fora do tempo.
-/// O DJ toca as músicas encurtadas (`cut`): aí vale a gravação inteira, na duração que mais aparece.
-pub fn best(rows: &[Value], seconds: f64, cut: bool) -> Vec<Verse> {
+/// Com `more`, na falta dela, vale uma até `more` segundos mais longa, na duração que mais aparece.
+pub fn best(rows: &[Value], seconds: f64, more: f64) -> Vec<Verse> {
     let same = close(rows, seconds);
-    if !cut || !same.is_empty() {
+    if more <= 3.0 || !same.is_empty() {
         return same;
     }
     let mut votes: HashMap<u64, usize> = HashMap::new();
     for r in rows {
         if let Some(d) = r["duration"].as_f64()
             && d - seconds > 3.0
-            && d - seconds < 60.0
+            && d - seconds < more
             && r["syncedLyrics"].is_string()
         {
             *votes.entry(d.round() as u64).or_default() += 1;
